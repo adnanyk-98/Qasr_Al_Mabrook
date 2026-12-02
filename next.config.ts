@@ -21,6 +21,9 @@ const mutableLocalAssetHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: "security",
+  },
   htmlLimitedBots: HTML_LIMITED_BOTS,
   images: {
     remotePatterns: [

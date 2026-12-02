@@ -16,6 +16,7 @@ import {
   buildLocalizedSitemapEntries,
   getBlogArticleLastModified,
   getCategorySitemapLocales,
+  getStaticSitemapLastModified,
 } from "@/lib/sitemap";
 import {
   createBlogPostingStructuredData,
@@ -135,6 +136,23 @@ test("curated category sitemap entries include localized URLs and alternates", (
   assert.deepEqual(getCategorySitemapLocales("untranslated-category", []), []);
 });
 
+test("localized sitemap entries retain locale-specific modification dates", () => {
+  const entries = buildLocalizedSitemapEntries(
+    "https://www.qasralmabrook.com",
+    "/products/vaultex-safety-shoes",
+    ["en", "ar"],
+    {
+      lastModified: "2026-10-01T00:00:00.000Z",
+      lastModifiedByLocale: {
+        en: "2026-11-01T00:00:00.000Z",
+        ar: "2026-11-02T00:00:00.000Z",
+      },
+    },
+  );
+  assert.equal(entries[0].lastModified, "2026-11-01T00:00:00.000Z");
+  assert.equal(entries[1].lastModified, "2026-11-02T00:00:00.000Z");
+});
+
 test("blog sitemap last-modified date falls back to publication date", () => {
   const article = {
     publishedAt: "2026-11-23",
@@ -148,6 +166,30 @@ test("blog sitemap last-modified date falls back to publication date", () => {
     }),
     "2026-11-30",
   );
+});
+
+test("static sitemap fallbacks have stable, valid, varied timestamps", () => {
+  const paths = ["/", "/categories", "/products", "/store-locator", "/blog"];
+  const entries = paths.flatMap((path) => {
+    const lastModified = getStaticSitemapLastModified(path);
+    assert.ok(lastModified);
+    return buildLocalizedSitemapEntries(
+      "https://www.qasralmabrook.com",
+      path,
+      ["en", "ar"],
+      { lastModified },
+    );
+  });
+  const timestamps = entries.map((entry) => {
+    assert.ok(entry.lastModified instanceof Date);
+    const timestamp = entry.lastModified.toISOString();
+    assert.ok(Number.isFinite(Date.parse(timestamp)));
+    assert.ok(Date.parse(timestamp) <= Date.now());
+    return timestamp;
+  });
+
+  assert.ok(new Set(timestamps).size > 1);
+  assert.equal(getStaticSitemapLastModified("/unknown"), undefined);
 });
 
 test("Vaultex product metadata keeps localized canonical and alternate URLs", () => {

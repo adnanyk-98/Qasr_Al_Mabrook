@@ -3,6 +3,7 @@ import { db } from "@/db";
 import {
   categories,
   categoryTranslations,
+  homepageSections,
   productTranslations,
   products,
 } from "@/db/schema";
@@ -16,20 +17,9 @@ import {
   buildLocalizedSitemapEntries,
   getBlogArticleLastModified,
   getCategorySitemapLocales,
+  getLatestSitemapDate,
+  getStaticSitemapLastModified,
 } from "@/lib/sitemap";
-
-function latestDate(values: Array<Date | string | null | undefined>): Date | undefined {
-  const timestamps = values
-    .map((value) =>
-      value instanceof Date
-        ? value.getTime()
-        : value
-          ? new Date(value).getTime()
-          : Number.NaN,
-    )
-    .filter(Number.isFinite);
-  return timestamps.length ? new Date(Math.max(...timestamps)) : undefined;
-}
 
 /**
  * Generate XML sitemap for search engines
@@ -54,13 +44,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .select({
         categoryId: categoryTranslations.categoryId,
         locale: categoryTranslations.locale,
+        updatedAt: categoryTranslations.updatedAt,
       })
       .from(categoryTranslations);
 
     for (const category of publishedCategories) {
-      const translatedLocales = categoryTranslationRows
-        .filter((translation) => translation.categoryId === category.id)
-        .map((translation) => translation.locale);
+      const translations = categoryTranslationRows.filter(
+        (translation) => translation.categoryId === category.id,
+      );
+      const translatedLocales = translations.map((translation) => translation.locale);
+      const lastModifiedByLocale = Object.fromEntries(
+        translations.map((translation) => [
+          translation.locale,
+          getLatestSitemapDate([category.updatedAt, translation.updatedAt]),
+        ]),
+      );
       sitemapEntries.push(
         ...buildLocalizedSitemapEntries(
           baseUrl,
@@ -68,6 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           getCategorySitemapLocales(category.slug, translatedLocales),
           {
             lastModified: category.updatedAt,
+            lastModifiedByLocale,
             changeFrequency: "weekly",
             priority: 0.8,
           },
@@ -88,14 +87,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .select({
         productId: productTranslations.productId,
         locale: productTranslations.locale,
+        updatedAt: productTranslations.updatedAt,
       })
       .from(productTranslations);
 
     for (const product of publishedProducts) {
+      const translations = productTranslationRows.filter(
+        (translation) => translation.productId === product.id,
+      );
       const availableLocales = new Set(
-        productTranslationRows
-          .filter((translation) => translation.productId === product.id)
-          .map((translation) => translation.locale),
+        translations.map((translation) => translation.locale),
+      );
+      const lastModifiedByLocale = Object.fromEntries(
+        translations.map((translation) => [
+          translation.locale,
+          getLatestSitemapDate([product.updatedAt, translation.updatedAt]),
+        ]),
       );
       sitemapEntries.push(
         ...buildLocalizedSitemapEntries(
@@ -104,6 +111,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           locales.filter((candidate) => availableLocales.has(candidate)),
           {
             lastModified: product.updatedAt,
+            lastModifiedByLocale,
             changeFrequency: "weekly",
             priority: 0.7,
           },
@@ -115,16 +123,39 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .select({ updatedAt: siteSettings.updatedAt })
       .from(siteSettings)
       .where(eq(siteSettings.key, "business_phone"));
-    const blogLastModified = latestDate(blogArticles.map(getBlogArticleLastModified));
-    const categoriesLastModified = latestDate(
-      publishedCategories.map((category) => category.updatedAt),
+    const homepageSectionRows = await db
+      .select({ updatedAt: homepageSections.updatedAt })
+      .from(homepageSections)
+      .where(eq(homepageSections.status, "PUBLISHED"));
+    const blogLastModified = getLatestSitemapDate(
+      blogArticles.map(getBlogArticleLastModified),
     );
-    const productsLastModified = latestDate(
-      publishedProducts.map((product) => product.updatedAt),
+    const publishedCategoryIds = new Set(
+      publishedCategories.map((category) => category.id),
     );
-    const homepageLastModified = latestDate([
+    const publishedProductIds = new Set(publishedProducts.map((product) => product.id));
+    const categoriesLastModified = getLatestSitemapDate([
       ...publishedCategories.map((category) => category.updatedAt),
+      ...categoryTranslationRows
+        .filter((translation) => publishedCategoryIds.has(translation.categoryId))
+        .map((translation) => translation.updatedAt),
+    ]);
+    const productsLastModified = getLatestSitemapDate([
       ...publishedProducts.map((product) => product.updatedAt),
+      ...productTranslationRows
+        .filter((translation) => publishedProductIds.has(translation.productId))
+        .map((translation) => translation.updatedAt),
+    ]);
+    const homepageLastModified = getLatestSitemapDate([
+      ...publishedCategories.map((category) => category.updatedAt),
+      ...categoryTranslationRows
+        .filter((translation) => publishedCategoryIds.has(translation.categoryId))
+        .map((translation) => translation.updatedAt),
+      ...publishedProducts.map((product) => product.updatedAt),
+      ...productTranslationRows
+        .filter((translation) => publishedProductIds.has(translation.productId))
+        .map((translation) => translation.updatedAt),
+      ...homepageSectionRows.map((section) => section.updatedAt),
     ]);
 
     const staticEntries = [
@@ -137,7 +168,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const [path, lastModified, changeFrequency, priority] of staticEntries) {
       sitemapEntries.push(
         ...buildLocalizedSitemapEntries(baseUrl, path, locales, {
-          lastModified,
+          lastModified: lastModified ?? getStaticSitemapLastModified(path),
           changeFrequency,
           priority,
         }),
@@ -157,6 +188,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     reportServerError("sitemap", error);
     sitemapEntries.push(
       ...buildLocalizedSitemapEntries(baseUrl, "/", locales, {
+        lastModified: getStaticSitemapLastModified("/"),
         changeFrequency: "weekly",
         priority: 1.0,
       }),

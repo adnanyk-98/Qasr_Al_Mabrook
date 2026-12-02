@@ -19,10 +19,12 @@ export default function ProductGallery({
   images,
   locale = "en",
   productName,
+  imageAlt,
 }: {
   images: ImageItem[];
   locale?: "en" | "ar";
   productName?: string;
+  imageAlt?: string;
 }) {
   // Keep only R2/http image URLs and dedupe by publicUrl (prefer first isPrimary)
   const filtered = (() => {
@@ -50,6 +52,11 @@ export default function ProductGallery({
     (hoveredId ? filtered.find((i) => i.id === hoveredId) : null) ??
     filtered.find((i) => i.id === selectedId) ??
     first;
+  const getImageAlt = (image: ImageItem) =>
+    imageAlt ??
+    (locale === "ar"
+      ? (image.altTextAr ?? image.altTextEn ?? productName ?? "")
+      : (image.altTextEn ?? image.altTextAr ?? productName ?? ""));
 
   return (
     <div>
@@ -58,11 +65,7 @@ export default function ProductGallery({
           <div className="relative mx-auto w-full max-w-[min(100%,500px)] aspect-square overflow-hidden rounded-[var(--radius-xl)] bg-[var(--brand-surface-alt)]">
             <Image
               src={displayed.publicUrl}
-              alt={
-                locale === "ar"
-                  ? (displayed.altTextAr ?? displayed.altTextEn ?? productName ?? "")
-                  : (displayed.altTextEn ?? displayed.altTextAr ?? productName ?? "")
-              }
+              alt={getImageAlt(displayed)}
               fill
               sizes="(max-width: 768px) 100vw, 50vw"
               loading={displayed.id === first?.id ? "eager" : "lazy"}
@@ -97,11 +100,7 @@ export default function ProductGallery({
                 <div className="relative aspect-square overflow-hidden rounded-[var(--radius-sm)] bg-[var(--brand-surface-alt)]">
                   <Image
                     src={image.publicUrl}
-                    alt={
-                      locale === "ar"
-                        ? (image.altTextAr ?? image.altTextEn ?? productName ?? "")
-                        : (image.altTextEn ?? image.altTextAr ?? productName ?? "")
-                    }
+                    alt={getImageAlt(image)}
                     fill
                     sizes="(max-width: 768px) 25vw, 10vw"
                     unoptimized={!isNextImageOptimizableSource(image.publicUrl)}

@@ -62,11 +62,13 @@ export async function generateMetadata({
     shortDescription: product.shortDescription,
     fullDescription: product.description,
     productImage: primaryImage?.publicUrl,
-    productImageAlt: primaryImage
-      ? currentLocale === "ar"
-        ? (primaryImage.altTextAr ?? primaryImage.altTextEn)
-        : (primaryImage.altTextEn ?? primaryImage.altTextAr)
-      : undefined,
+    productImageAlt:
+      landingContent?.imageAlt ??
+      (primaryImage
+        ? currentLocale === "ar"
+          ? (primaryImage.altTextAr ?? primaryImage.altTextEn)
+          : (primaryImage.altTextEn ?? primaryImage.altTextAr)
+        : undefined),
     hasAlternate: Boolean(
       product.hasExactLocaleTranslation && alternateProduct?.hasExactLocaleTranslation,
     ),
@@ -237,6 +239,7 @@ export default async function ProductDetailPage({
                 }))}
                 locale={currentLocale}
                 productName={product.name}
+                imageAlt={landingContent?.imageAlt}
               />
             </div>
 
@@ -405,7 +408,6 @@ export default async function ProductDetailPage({
               </div>
             </section>
           ) : null}
-
         </Container>
       </Section>
     </PublicShell>

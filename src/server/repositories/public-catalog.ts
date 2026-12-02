@@ -2,6 +2,7 @@ import { aliasedTable } from "drizzle-orm";
 import { and, asc, desc, eq, exists, ilike, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { type Locale } from "@/lib/locales";
+import { getCategoryLandingFallback } from "@/lib/catalogue-landing-content";
 import { PUBLIC_CACHE_REVALIDATE_SECONDS, publicCacheTags, withPublicCache } from "@/lib/public-cache";
 import {
   attributeTranslations,
@@ -237,7 +238,7 @@ async function getCategoryBySlugUncached(locale: Locale, slug: string) {
     .limit(1);
 
   if (!fallback[0]?.translation) {
-    return null;
+    return getCategoryLandingFallback(fallback[0]?.category, locale);
   }
 
   return {

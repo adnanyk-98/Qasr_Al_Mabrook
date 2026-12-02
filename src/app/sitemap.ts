@@ -1,39 +1,32 @@
 import { type MetadataRoute } from "next";
 import { db } from "@/db";
-import { categories, categoryTranslations, productTranslations, products } from "@/db/schema";
+import {
+  categories,
+  categoryTranslations,
+  productTranslations,
+  products,
+} from "@/db/schema";
 import { siteSettings } from "@/db/schema/settings";
 import { eq } from "drizzle-orm";
 import { blogArticles } from "@/lib/blog";
 import { getBaseUrl } from "@/lib/seo";
-import { localePath, locales, type Locale } from "@/lib/locales";
+import { locales } from "@/lib/locales";
 import { reportServerError } from "@/lib/observability";
-
-function addLocalizedEntries(
-  entries: MetadataRoute.Sitemap,
-  baseUrl: string,
-  path: string,
-  availableLocales: readonly Locale[],
-  options: { lastModified?: Date | string; changeFrequency?: MetadataRoute.Sitemap[number]["changeFrequency"]; priority?: number } = {},
-) {
-  const languages = Object.fromEntries(
-    availableLocales.map((locale) => [locale, `${baseUrl}${localePath(locale, path)}`]),
-  );
-  if (availableLocales.includes("en")) languages["x-default"] = languages.en;
-
-  for (const locale of availableLocales) {
-    entries.push({
-      url: `${baseUrl}${localePath(locale, path)}`,
-      ...(options.lastModified ? { lastModified: options.lastModified } : {}),
-      ...(options.changeFrequency ? { changeFrequency: options.changeFrequency } : {}),
-      ...(options.priority !== undefined ? { priority: options.priority } : {}),
-      alternates: { languages },
-    });
-  }
-}
+import {
+  buildLocalizedSitemapEntries,
+  getBlogArticleLastModified,
+  getCategorySitemapLocales,
+} from "@/lib/sitemap";
 
 function latestDate(values: Array<Date | string | null | undefined>): Date | undefined {
   const timestamps = values
-    .map((value) => value instanceof Date ? value.getTime() : value ? new Date(value).getTime() : Number.NaN)
+    .map((value) =>
+      value instanceof Date
+        ? value.getTime()
+        : value
+          ? new Date(value).getTime()
+          : Number.NaN,
+    )
     .filter(Number.isFinite);
   return timestamps.length ? new Date(Math.max(...timestamps)) : undefined;
 }
@@ -58,21 +51,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .from(categories)
       .where(eq(categories.status, "PUBLISHED"));
     const categoryTranslationRows = await db
-      .select({ categoryId: categoryTranslations.categoryId, locale: categoryTranslations.locale })
+      .select({
+        categoryId: categoryTranslations.categoryId,
+        locale: categoryTranslations.locale,
+      })
       .from(categoryTranslations);
 
     for (const category of publishedCategories) {
-      const availableLocales = new Set(
-        categoryTranslationRows
-          .filter((translation) => translation.categoryId === category.id)
-          .map((translation) => translation.locale)
-      );
-      addLocalizedEntries(
-        sitemapEntries,
-        baseUrl,
-        `/categories/${category.slug}`,
-        locales.filter((candidate) => availableLocales.has(candidate)),
-        { lastModified: category.updatedAt, changeFrequency: "weekly", priority: 0.8 },
+      const translatedLocales = categoryTranslationRows
+        .filter((translation) => translation.categoryId === category.id)
+        .map((translation) => translation.locale);
+      sitemapEntries.push(
+        ...buildLocalizedSitemapEntries(
+          baseUrl,
+          `/categories/${category.slug}`,
+          getCategorySitemapLocales(category.slug, translatedLocales),
+          {
+            lastModified: category.updatedAt,
+            changeFrequency: "weekly",
+            priority: 0.8,
+          },
+        ),
       );
     }
 
@@ -86,21 +85,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .from(products)
       .where(eq(products.status, "PUBLISHED"));
     const productTranslationRows = await db
-      .select({ productId: productTranslations.productId, locale: productTranslations.locale })
+      .select({
+        productId: productTranslations.productId,
+        locale: productTranslations.locale,
+      })
       .from(productTranslations);
 
     for (const product of publishedProducts) {
       const availableLocales = new Set(
         productTranslationRows
           .filter((translation) => translation.productId === product.id)
-          .map((translation) => translation.locale)
+          .map((translation) => translation.locale),
       );
-      addLocalizedEntries(
-        sitemapEntries,
-        baseUrl,
-        `/products/${product.slug}`,
-        locales.filter((candidate) => availableLocales.has(candidate)),
-        { lastModified: product.updatedAt, changeFrequency: "weekly", priority: 0.7 },
+      sitemapEntries.push(
+        ...buildLocalizedSitemapEntries(
+          baseUrl,
+          `/products/${product.slug}`,
+          locales.filter((candidate) => availableLocales.has(candidate)),
+          {
+            lastModified: product.updatedAt,
+            changeFrequency: "weekly",
+            priority: 0.7,
+          },
+        ),
       );
     }
 
@@ -108,30 +115,52 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .select({ updatedAt: siteSettings.updatedAt })
       .from(siteSettings)
       .where(eq(siteSettings.key, "business_phone"));
-    const blogLastModified = latestDate(blogArticles.map((article) => article.updatedAt));
-    const categoriesLastModified = latestDate(publishedCategories.map((category) => category.updatedAt));
-    const productsLastModified = latestDate(publishedProducts.map((product) => product.updatedAt));
+    const blogLastModified = latestDate(blogArticles.map(getBlogArticleLastModified));
+    const categoriesLastModified = latestDate(
+      publishedCategories.map((category) => category.updatedAt),
+    );
+    const productsLastModified = latestDate(
+      publishedProducts.map((product) => product.updatedAt),
+    );
     const homepageLastModified = latestDate([
       ...publishedCategories.map((category) => category.updatedAt),
       ...publishedProducts.map((product) => product.updatedAt),
     ]);
 
-    addLocalizedEntries(sitemapEntries, baseUrl, "/", locales, { lastModified: homepageLastModified, changeFrequency: "weekly", priority: 1.0 });
-    addLocalizedEntries(sitemapEntries, baseUrl, "/categories", locales, { lastModified: categoriesLastModified, changeFrequency: "weekly", priority: 0.9 });
-    addLocalizedEntries(sitemapEntries, baseUrl, "/products", locales, { lastModified: productsLastModified, changeFrequency: "weekly", priority: 0.9 });
-    addLocalizedEntries(sitemapEntries, baseUrl, "/store-locator", locales, { lastModified: contactSettingRows[0]?.updatedAt, changeFrequency: "monthly", priority: 0.8 });
-    addLocalizedEntries(sitemapEntries, baseUrl, "/blog", locales, { lastModified: blogLastModified, changeFrequency: "weekly", priority: 0.8 });
+    const staticEntries = [
+      ["/", homepageLastModified, "weekly", 1.0],
+      ["/categories", categoriesLastModified, "weekly", 0.9],
+      ["/products", productsLastModified, "weekly", 0.9],
+      ["/store-locator", contactSettingRows[0]?.updatedAt, "monthly", 0.8],
+      ["/blog", blogLastModified, "weekly", 0.8],
+    ] as const;
+    for (const [path, lastModified, changeFrequency, priority] of staticEntries) {
+      sitemapEntries.push(
+        ...buildLocalizedSitemapEntries(baseUrl, path, locales, {
+          lastModified,
+          changeFrequency,
+          priority,
+        }),
+      );
+    }
 
     for (const article of blogArticles) {
-      addLocalizedEntries(sitemapEntries, baseUrl, `/blog/${article.slug}`, locales, {
-        lastModified: new Date(article.updatedAt),
-        changeFrequency: "monthly",
-        priority: 0.7,
-      });
+      sitemapEntries.push(
+        ...buildLocalizedSitemapEntries(baseUrl, `/blog/${article.slug}`, locales, {
+          lastModified: getBlogArticleLastModified(article),
+          changeFrequency: "monthly",
+          priority: 0.7,
+        }),
+      );
     }
   } catch (error) {
     reportServerError("sitemap", error);
-    addLocalizedEntries(sitemapEntries, baseUrl, "/", locales, { changeFrequency: "weekly", priority: 1.0 });
+    sitemapEntries.push(
+      ...buildLocalizedSitemapEntries(baseUrl, "/", locales, {
+        changeFrequency: "weekly",
+        priority: 1.0,
+      }),
+    );
   }
 
   return sitemapEntries;

@@ -18,7 +18,28 @@ type ProductLandingContent = {
   seoTitle: string;
   seoDescription: string;
   description: string;
+  imageAlt?: string;
 };
+
+export function getCategoryLandingFallback<T extends { slug: string }>(
+  category: T | null | undefined,
+  locale: Locale,
+) {
+  if (!category) return null;
+
+  const landingContent = getCategoryLandingContent(locale, category.slug);
+  if (!landingContent) return null;
+
+  return {
+    ...category,
+    name: landingContent.heading,
+    shortDescription: landingContent.seoDescription,
+    description: landingContent.intro,
+    seoTitle: null,
+    seoDescription: landingContent.seoDescription,
+    hasExactLocaleTranslation: true,
+  };
+}
 
 export function getCategoryLandingContent(
   locale: Locale,
@@ -93,6 +114,32 @@ export function getCategoryLandingContent(
         };
   }
 
+  if (slug === "safety-shoes") {
+    return locale === "ar"
+      ? {
+          heading: "أحذية سلامة VAULTEX",
+          seoDescription:
+            "اطّلع على أحذية السلامة المدرجة من VAULTEX في كتالوج قصر المبارك، وتواصل معنا للاستفسار عن تفاصيل المنتج.",
+          intro:
+            "تعرض هذه الفئة أحذية السلامة من VAULTEX المدرجة في كتالوج قصر المبارك. تواصل معنا للاستفسار عن تفاصيل المنتج.",
+          linkHeading: "استكشف أحذية السلامة المدرجة",
+          links: [
+            { href: "/products/vaultex-safety-shoes", label: "VAULTEX SAFETY SHOES" },
+          ],
+        }
+      : {
+          heading: "VAULTEX SAFETY SHOES",
+          seoDescription:
+            "View VAULTEX safety shoes listed in the Qasr Al Mabrook catalogue and contact us for product details.",
+          intro:
+            "This category lists VAULTEX safety shoes in the Qasr Al Mabrook catalogue. Contact us to enquire about product details.",
+          linkHeading: "Explore listed safety shoes",
+          links: [
+            { href: "/products/vaultex-safety-shoes", label: "VAULTEX SAFETY SHOES" },
+          ],
+        };
+  }
+
   return null;
 }
 
@@ -100,6 +147,28 @@ export function getProductLandingContent(
   locale: Locale,
   slug: string,
 ): ProductLandingContent | null {
+  if (slug === "vaultex-safety-shoes") {
+    return locale === "ar"
+      ? {
+          heading: "أحذية سلامة VAULTEX",
+          seoTitle: "أحذية سلامة VAULTEX | قصر المبارك",
+          seoDescription:
+            "اطّلع على أحذية السلامة من VAULTEX المدرجة في كتالوج قصر المبارك، وتواصل معنا للاستفسار عن تفاصيل المنتج.",
+          description:
+            "أحذية السلامة من VAULTEX مدرجة في كتالوج قصر المبارك. تواصل معنا للاستفسار عن تفاصيل المنتج.",
+          imageAlt: "أحذية السلامة من VAULTEX",
+        }
+      : {
+          heading: "VAULTEX SAFETY SHOES",
+          seoTitle: "VAULTEX Safety Shoes | Qasr Al Mabrook",
+          seoDescription:
+            "View VAULTEX safety shoes listed in the Qasr Al Mabrook catalogue and contact us for product details.",
+          description:
+            "VAULTEX safety shoes are listed in the Qasr Al Mabrook catalogue. Contact us to enquire about product details.",
+          imageAlt: "VAULTEX safety shoes",
+        };
+  }
+
   if (slug === "pajama") {
     return locale === "ar"
       ? {

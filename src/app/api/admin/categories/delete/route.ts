@@ -21,8 +21,8 @@ export async function POST(request: Request) {
   const categoryId = String(body?.categoryId ?? "").trim();
   if (!categoryId) return NextResponse.json({ success: false, error: "categoryId required" }, { status: 400 });
 
-  const existing = await getCategoryById(categoryId);
   try {
+    const existing = await getCategoryById(categoryId);
     const result = await deleteCategoryById(categoryId);
     if (result && typeof result === "object" && "ok" in result && result.ok === false) {
       const failure = result as { reason?: string };
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
       if (result) await invalidateCategoryPublicCache(categoryId, existing?.slug);
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
-    console.error(error);
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : String(error) }, { status: 500 });
+    console.error("Failed to delete category", error);
+    return NextResponse.json({ success: false, error: "Unexpected server error" }, { status: 500 });
   }
 }

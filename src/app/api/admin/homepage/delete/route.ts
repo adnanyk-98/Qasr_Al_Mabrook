@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     await invalidateHomepagePublicCache();
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
-    console.error(error);
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : String(error) }, { status: 500 });
+    console.error("Failed to delete homepage section", error);
+    return NextResponse.json({ success: false, error: "Unexpected server error" }, { status: 500 });
   }
 }

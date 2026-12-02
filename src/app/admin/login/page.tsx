@@ -12,7 +12,10 @@ async function login(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const requestHeaders = await headers();
-  const ip = getRequestKey(requestHeaders.get("x-forwarded-for") ?? requestHeaders.get("x-real-ip"));
+  const ip = getRequestKey(
+    requestHeaders.get("x-forwarded-for"),
+    getRequestKey(requestHeaders.get("x-real-ip")),
+  );
   const rateLimit = checkRateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
 
   if (!rateLimit.allowed || !email || !password) {

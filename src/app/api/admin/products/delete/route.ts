@@ -21,14 +21,14 @@ export async function POST(request: Request) {
   const productId = String(body?.productId ?? "").trim();
   if (!productId) return NextResponse.json({ success: false, error: "productId required" }, { status: 400 });
 
-  const existing = await getProductById(productId);
   try {
+    const existing = await getProductById(productId);
     const deleted = await deleteProductById(productId);
     if (!deleted) return NextResponse.json({ success: false, error: "Product not found" }, { status: 404 });
     await invalidateProductPublicCache(productId, existing?.slug);
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
-    console.error(error);
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : String(error) }, { status: 500 });
+    console.error("Failed to delete product", error);
+    return NextResponse.json({ success: false, error: "Unexpected server error" }, { status: 500 });
   }
 }

@@ -9,6 +9,7 @@ import { createQuoteRequest, updateQuoteRequestStatus } from "@/server/repositor
 import { getProductBySlug, listVariantCombinationsForProduct } from "@/server/repositories/public-catalog";
 import { requireAdminSession } from "@/server/services/admin-auth";
 import { sendQuoteNotification } from "@/server/services/quote-notifications";
+import { createQuoteRequestStatusUpdater } from "@/server/services/quote-request-status";
 import { checkRateLimit, getRequestKey } from "@/server/rate-limit";
 
 const quoteSchema = z.object({
@@ -29,7 +30,10 @@ const quoteSchema = z.object({
 
 export async function submitQuoteRequestAction(formData: FormData) {
   const requestHeaders = await headers();
-  const ip = getRequestKey(requestHeaders.get("x-forwarded-for") ?? requestHeaders.get("x-real-ip"));
+  const ip = getRequestKey(
+    requestHeaders.get("x-forwarded-for"),
+    getRequestKey(requestHeaders.get("x-real-ip")),
+  );
   const rateLimit = checkRateLimit(`enquiry:${ip}`, 5, 10 * 60 * 1000);
   if (!rateLimit.allowed) {
     redirect("/en/contact-us?error=rate-limit");
@@ -94,9 +98,16 @@ export async function submitQuoteRequestAction(formData: FormData) {
 }
 
 export async function updateQuoteRequestStatusAction(formData: FormData) {
-  await requireAdminSession();
-  const id = String(formData.get("id") ?? "");
-  const status = String(formData.get("status") ?? "NEW") as "NEW" | "IN_PROGRESS" | "RESPONDED" | "CLOSED" | "SPAM";
-  if (id) await updateQuoteRequestStatus(id, status);
+  const updateStatus = createQuoteRequestStatusUpdater({
+    requireAdminSession,
+    updateStatus: updateQuoteRequestStatus,
+  });
+  const result = await updateStatus(
+    formData.get("id"),
+    formData.get("status") ?? "NEW",
+  );
+  if (!result.ok) {
+    redirect(`/admin/enquiries?error=${encodeURIComponent(result.error)}`);
+  }
   revalidatePath("/admin/enquiries");
 }

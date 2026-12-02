@@ -92,6 +92,14 @@ export async function updateQuoteRequestStatus(id: string, status: "NEW" | "IN_P
   return request ?? null;
 }
 
+export async function deleteQuoteRequestById(id: string) {
+  const [deleted] = await db
+    .delete(quoteRequests)
+    .where(eq(quoteRequests.id, id))
+    .returning({ id: quoteRequests.id });
+  return Boolean(deleted);
+}
+
 export async function getPublicContactSettings() {
   const rows = await db
     .select({ key: siteSettings.key, valueJson: siteSettings.valueJson })

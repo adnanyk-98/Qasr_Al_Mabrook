@@ -1,13 +1,22 @@
 import { HeroImageField } from "@/components/admin/hero-image-field";
+import CustomJacketsManager from "@/components/admin/custom-jackets-manager";
 import { Button } from "@/components/ui/button";
 import { AdminBackButton } from "@/components/admin/admin-back-button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form";
-import { getHomepageSectionById, listHomepageSectionsPaginated } from "@/server/repositories/catalog-admin";
+import {
+  getHomepageSectionById,
+  getHomepageSectionByType,
+  listHomepageSectionsPaginated,
+} from "@/server/repositories/catalog-admin";
 import ClientHomepageList from "@/components/admin/homepage-list";
 import ClientAdminPagination from "@/components/admin/admin-pagination";
 import AdminPageSizeSelect from "@/components/admin/admin-page-size-select";
 import { requireAdminSession } from "@/server/services/admin-auth";
+import {
+  CUSTOM_JACKET_SECTION_TYPE,
+  getCustomJacketItems,
+} from "@/lib/custom-jackets";
 
 type PageProps = {
   searchParams: Promise<{ edit?: string; error?: string; page?: string; pageSize?: string; search?: string }>;
@@ -22,6 +31,12 @@ export default async function HomepagePage({ searchParams }: PageProps) {
   const homepageSectionsPaginated = await listHomepageSectionsPaginated({ page: pageNum, pageSize, search: searchQ });
   const homepageSections = homepageSectionsPaginated.items;
   const editingSection = params.edit ? await getHomepageSectionById(params.edit) : null;
+  const customJacketSection = await getHomepageSectionByType(
+    CUSTOM_JACKET_SECTION_TYPE,
+  );
+  const customJacketItems = getCustomJacketItems(
+    customJacketSection?.configurationJson,
+  );
   const config = (editingSection?.configurationJson ?? {}) as Record<string, string | boolean | undefined>;
   const currentDesktopImageUrl = typeof config.desktopImageUrl === "string" && config.desktopImageUrl.trim() ? config.desktopImageUrl : typeof config.imageUrl === "string" && config.imageUrl.trim() ? config.imageUrl : undefined;
   const currentMobileImageUrl = typeof config.mobileImageUrl === "string" && config.mobileImageUrl.trim() ? config.mobileImageUrl : undefined;
@@ -37,6 +52,17 @@ export default async function HomepagePage({ searchParams }: PageProps) {
           </div>
           <AdminBackButton />
         </div>
+
+        <Card>
+          <CardHeader>
+            <h2 className="text-xl font-semibold text-[var(--foreground)]">
+              Custom Design Safety Jackets
+            </h2>
+          </CardHeader>
+          <CardBody>
+            <CustomJacketsManager initialItems={customJacketItems} />
+          </CardBody>
+        </Card>
 
         <div className="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
           <Card>

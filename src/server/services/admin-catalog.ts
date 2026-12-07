@@ -38,6 +38,7 @@ import { requireAdminSession } from "@/server/services/admin-auth";
 import { siteConfig } from "@/config/site";
 import { categorySeoFieldsSchema, productSeoFieldsSchema } from "@/lib/product-seo";
 import { resolvePrimaryProductImageId } from "@/lib/product-image-primary";
+import { CUSTOM_JACKET_SECTION_TYPE } from "@/lib/custom-jackets";
 import {
   invalidateBrandPublicCache,
   invalidateCategoryPublicCache,
@@ -697,6 +698,9 @@ export async function upsertHomepageSectionAction(formData: FormData) {
   let existingImageUrl = "";
   if (sectionId) {
     const current = await getHomepageSectionById(sectionId);
+    if (current?.sectionType === CUSTOM_JACKET_SECTION_TYPE) {
+      redirect("/admin/homepage?error=Use%20the%20custom%20jacket%20manager");
+    }
     const currentConfig = (current?.configurationJson ?? {}) as Record<string, unknown>;
     existingImageUrl =
       typeof currentConfig.imageUrl === "string" ? currentConfig.imageUrl : "";
@@ -733,7 +737,7 @@ export async function upsertHomepageSectionAction(formData: FormData) {
     redirect("/admin/homepage");
   }
 
-  if (!sectionType) {
+  if (!sectionType || sectionType === CUSTOM_JACKET_SECTION_TYPE) {
     redirect("/admin/homepage");
   }
 
@@ -755,6 +759,11 @@ export async function setHomepageSectionStatusAction(formData: FormData) {
 
   if (!sectionId || !statusSchema.safeParse(status).success) {
     redirect("/admin/homepage");
+  }
+
+  const section = await getHomepageSectionById(sectionId);
+  if (section?.sectionType === CUSTOM_JACKET_SECTION_TYPE) {
+    redirect("/admin/homepage?error=Use%20the%20custom%20jacket%20manager");
   }
 
   const updatedSection = await updateHomepageSection({

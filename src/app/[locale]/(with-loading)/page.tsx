@@ -12,6 +12,7 @@ import { PublicShell } from "@/components/public/public-shell";
 import { TestimonialsSection } from "@/components/public/testimonials-section";
 import { BrandsSection } from "@/components/public/brands-section";
 import { HomeIntroSection } from "@/components/public/home-intro-section";
+import { CustomDesignJacketsSection } from "@/components/public/custom-design-jackets-section";
 import { SpecialOffersSection } from "@/components/public/special-offers-section";
 import {
   listPublishedCategories,
@@ -31,6 +32,11 @@ import { buildTelephoneHref } from "@/lib/phone-display";
 import { buildWhatsAppUrl } from "@/lib/homepage-contact";
 import { HomepageContactDialog } from "@/components/public/homepage-contact-dialog";
 import { getHomepageCatalogueLinks } from "@/lib/catalogue-landing-content";
+import {
+  getCustomJacketSection,
+  getHomepageHeroSections,
+  getPublishedCustomJacketItems,
+} from "@/lib/custom-jackets";
 
 import enMessages from "@/i18n/messages/en.json";
 import arMessages from "@/i18n/messages/ar.json";
@@ -154,9 +160,9 @@ export default async function LocaleHomePage({
     getPublishedBrands(currentLocale),
     listPublishedHomepageDeals(currentLocale),
   ]);
-  const heroSections = sections.filter(
-    (section) => section.sectionType.toUpperCase() === "HERO",
-  );
+  const heroSections = getHomepageHeroSections(sections);
+  const customJacketSection = getCustomJacketSection(sections);
+  const customJacketItems = getPublishedCustomJacketItems(customJacketSection);
   const heroBanners = heroSections.map((section) => ({
     desktopImageUrl:
       readLocalizedConfigString(
@@ -235,6 +241,11 @@ export default async function LocaleHomePage({
           </div>
         )}
       </Section>
+
+      <CustomDesignJacketsSection
+        locale={currentLocale}
+        items={customJacketItems}
+      />
 
       <section className="bg-[var(--brand-surface)] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div className="mx-auto w-full max-w-6xl">

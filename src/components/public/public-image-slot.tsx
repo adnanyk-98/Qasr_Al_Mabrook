@@ -7,6 +7,7 @@ type PublicImageVariant =
   | "product-detail-thumbnail"
   | "homepage-hero"
   | "homepage-banner"
+  | "custom-jacket"
   | "category-card";
 
 const variantClasses: Record<PublicImageVariant, string> = {
@@ -20,6 +21,8 @@ const variantClasses: Record<PublicImageVariant, string> = {
     "relative aspect-[9/10] md:aspect-[8/3] overflow-hidden bg-[var(--brand-surface-alt)]",
   "homepage-banner":
     "relative aspect-[3/1] overflow-hidden rounded-[var(--radius-xl)] bg-[var(--brand-surface-alt)]",
+  "custom-jacket":
+    "relative aspect-[4/3] overflow-hidden rounded-[var(--radius-lg)] bg-[var(--brand-surface-alt)]",
   "category-card":
     "relative mx-auto w-full max-w-[min(100%,220px)] aspect-square overflow-hidden rounded-[var(--radius-lg)] bg-[var(--brand-surface-alt)]",
 };

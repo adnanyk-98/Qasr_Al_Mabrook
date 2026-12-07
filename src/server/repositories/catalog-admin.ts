@@ -950,6 +950,16 @@ export async function listHomepageSections() {
     .orderBy(asc(homepageSections.sortOrder), desc(homepageSections.createdAt));
 }
 
+export async function getHomepageSectionByType(sectionType: string) {
+  const rows = await db
+    .select()
+    .from(homepageSections)
+    .where(eq(homepageSections.sectionType, sectionType))
+    .orderBy(desc(homepageSections.createdAt))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 export async function listHomepageSectionsPaginated({
   page = 1,
   pageSize = 10,

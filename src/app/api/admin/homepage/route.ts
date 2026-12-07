@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 
-import { createHomepageSection, getHomepageSectionById, updateHomepageSection } from "@/server/repositories/catalog-admin";
+import {
+  createHomepageSection,
+  getHomepageSectionById,
+  updateHomepageSection,
+} from "@/server/repositories/catalog-admin";
 import { getCurrentAdmin } from "@/server/services/admin-auth";
 import { invalidateHomepagePublicCache } from "@/lib/public-cache";
+import { CUSTOM_JACKET_SECTION_TYPE } from "@/lib/custom-jackets";
 
 export async function POST(request: Request) {
   const admin = await getCurrentAdmin();
@@ -21,6 +26,12 @@ export async function POST(request: Request) {
   let existingMobileImageUrl = "";
   if (sectionId) {
     const current = await getHomepageSectionById(sectionId);
+    if (current?.sectionType === CUSTOM_JACKET_SECTION_TYPE) {
+      return NextResponse.redirect(
+        new URL("/admin/homepage?error=Use%20the%20custom%20jacket%20manager", request.url),
+        303,
+      );
+    }
     const currentConfig = (current?.configurationJson ?? {}) as Record<string, unknown>;
     existingDesktopImageUrl = typeof currentConfig.desktopImageUrl === "string" ? currentConfig.desktopImageUrl : typeof currentConfig.imageUrl === "string" ? currentConfig.imageUrl : "";
     existingMobileImageUrl = typeof currentConfig.mobileImageUrl === "string" ? currentConfig.mobileImageUrl : "";
@@ -57,7 +68,7 @@ export async function POST(request: Request) {
     return NextResponse.redirect(new URL("/admin/homepage", request.url), 303);
   }
 
-  if (!sectionType) {
+  if (!sectionType || sectionType === CUSTOM_JACKET_SECTION_TYPE) {
     return NextResponse.redirect(new URL("/admin/homepage", request.url), 303);
   }
 

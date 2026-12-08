@@ -1,14 +1,12 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { PublicImageSlot } from "@/components/public/public-image-slot";
+import { SalesActions } from "@/components/public/sales-actions";
 import {
   getDefaultCustomJacketItems,
   getLocalizedCustomJacketItem,
   type CustomJacketItem,
 } from "@/lib/custom-jackets";
-import { getCustomJacketActionHrefs } from "@/lib/homepage-contact";
-import { siteConfig } from "@/config/site";
 import type { Locale } from "@/lib/locales";
 
 export async function CustomDesignJacketsSection({
@@ -24,10 +22,10 @@ export async function CustomDesignJacketsSection({
     namespace: "home.customJackets",
   });
   const defaultItems = getDefaultCustomJacketItems();
-  const actionHrefs = getCustomJacketActionHrefs(locale, siteConfig.contact.phone);
 
   return (
     <section
+      aria-label={t("sectionLabel")}
       className="bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
       dir={locale === "ar" ? "rtl" : "ltr"}
     >
@@ -43,6 +41,40 @@ export async function CustomDesignJacketsSection({
             {t("subtitle")}
           </p>
         </header>
+
+        <div className="mb-8">
+          <div className="relative aspect-[5/4] overflow-hidden rounded-[var(--radius-xl)] md:aspect-[600/257]">
+            <picture className="absolute inset-0 block">
+              <source
+                media="(max-width: 767px)"
+                srcSet="/images/custom-vest-poster-mobile.webp 1200w"
+                sizes="(max-width: 639px) calc(100vw - 2rem), calc(100vw - 3rem)"
+                width={1200}
+                height={960}
+              />
+              <img
+                src="/images/custom-vest-poster-desktop.webp"
+                srcSet="/images/custom-vest-poster-desktop.webp 2400w"
+                alt={t("posterAlt")}
+                width={2400}
+                height={1028}
+                sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) calc(100vw - 3rem), min(calc(100vw - 4rem), 80rem)"
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-contain"
+              />
+            </picture>
+          </div>
+          <div className="mt-5 flex flex-col items-center gap-4 text-center md:items-stretch md:text-start xl:flex-row xl:items-center xl:justify-between xl:gap-8">
+            <p className="text-base leading-7 text-[var(--text-muted)] xl:flex-1">
+              {t("posterCopy")}
+            </p>
+            <div className="w-full xl:w-auto [&_>div]:flex-col [&_>div]:items-stretch [&_>div>a]:min-h-[44px] [&_>div>a]:w-full [&_>div>a:last-child>button]:min-h-[44px] [&_>div>a:last-child>button]:w-full md:[&_>div]:flex-row md:[&_>div]:items-center md:[&_>div]:flex-nowrap md:[&_>div>a]:w-auto md:[&_>div>a:last-child>button]:w-auto">
+              <SalesActions locale={locale} />
+            </div>
+          </div>
+        </div>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => {
@@ -101,45 +133,6 @@ export async function CustomDesignJacketsSection({
               </article>
             );
           })}
-        </div>
-
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link
-            href={actionHrefs.quote}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] px-6 py-3 text-sm font-semibold text-white shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--brand-primary-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2"
-          >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5">
-              <path
-                d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-2 2v-6a7.5 7.5 0 1 1 16-3.5Z"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M8 11h8M8 14h5"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
-            {t("cta")}
-          </Link>
-          <a
-            href={actionHrefs.bulkOrder}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[var(--brand-primary-light)] px-6 py-3 text-sm font-semibold text-[var(--brand-primary)] transition-colors hover:bg-[var(--brand-primary-light)]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2"
-          >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5">
-              <path
-                d="M6.6 3.8 9 3.2l2 4.8-2.1 1.5a15.1 15.1 0 0 0 5.6 5.6L16 13l4.8 2-.6 2.4a3 3 0 0 1-3.3 2.2A17.8 17.8 0 0 1 4.4 7.1a3 3 0 0 1 2.2-3.3Z"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            {t("bulkCta")}
-          </a>
         </div>
       </div>
     </section>

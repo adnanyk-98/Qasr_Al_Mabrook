@@ -93,9 +93,12 @@
     "dealHardwareDiscount": "Up to 25% off",
     "dealDiscount": "Up to {percent}% off",
     "customJackets": {
+      "sectionLabel": "Customize your vest",
       "eyebrow": "Made for your team",
       "title": "Custom Design Safety Jackets",
       "subtitle": "Explore options for company branding, high-visibility colours and reflective details, and department or role identification. Contact our team to discuss a custom design.",
+      "posterAlt": "ON FIRE two-tone safety vest, front and back, with the print areas for a custom logo highlighted: chest pocket and back. Make it yours.",
+      "posterCopy": "Any logo. Any design. Any language. Placed exactly where you want it.",
       "emptyPhoto": "Photo coming soon",
       "cta": "Request a custom jacket quote",
       "bulkCta": "Call us about bulk orders",

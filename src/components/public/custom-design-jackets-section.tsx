@@ -7,7 +7,9 @@ import {
   getLocalizedCustomJacketItem,
   type CustomJacketItem,
 } from "@/lib/custom-jackets";
-import { localePath, type Locale } from "@/lib/locales";
+import { getCustomJacketActionHrefs } from "@/lib/homepage-contact";
+import { siteConfig } from "@/config/site";
+import type { Locale } from "@/lib/locales";
 
 export async function CustomDesignJacketsSection({
   locale,
@@ -22,6 +24,7 @@ export async function CustomDesignJacketsSection({
     namespace: "home.customJackets",
   });
   const defaultItems = getDefaultCustomJacketItems();
+  const actionHrefs = getCustomJacketActionHrefs(locale, siteConfig.contact.phone);
 
   return (
     <section
@@ -100,13 +103,43 @@ export async function CustomDesignJacketsSection({
           })}
         </div>
 
-        <div className="mt-8 text-center">
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
-            href={localePath(locale, "/contact-us")}
-            className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] bg-[var(--brand-primary)] px-5 py-3 text-sm font-medium text-white shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--brand-primary-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2"
+            href={actionHrefs.quote}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] px-6 py-3 text-sm font-semibold text-white shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--brand-primary-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2"
           >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5">
+              <path
+                d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-2 2v-6a7.5 7.5 0 1 1 16-3.5Z"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M8 11h8M8 14h5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
             {t("cta")}
           </Link>
+          <a
+            href={actionHrefs.bulkOrder}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[var(--brand-primary-light)] px-6 py-3 text-sm font-semibold text-[var(--brand-primary)] transition-colors hover:bg-[var(--brand-primary-light)]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5">
+              <path
+                d="M6.6 3.8 9 3.2l2 4.8-2.1 1.5a15.1 15.1 0 0 0 5.6 5.6L16 13l4.8 2-.6 2.4a3 3 0 0 1-3.3 2.2A17.8 17.8 0 0 1 4.4 7.1a3 3 0 0 1 2.2-3.3Z"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {t("bulkCta")}
+          </a>
         </div>
       </div>
     </section>

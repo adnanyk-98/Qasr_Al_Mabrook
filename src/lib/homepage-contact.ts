@@ -1,4 +1,5 @@
 import { buildTelephoneHref } from "@/lib/phone-display";
+import { localePath, type Locale } from "@/lib/locales";
 
 const HOMEPAGE_CONTACT_SESSION_KEY = "qam-homepage-contact-popup-shown";
 
@@ -30,4 +31,11 @@ export function buildWhatsAppUrl(number: string): string | null {
     return null;
   }
   return `https://wa.me/${digits}?text=${encodeURIComponent("Hi!")}`;
+}
+
+export function getCustomJacketActionHrefs(locale: Locale, phone: string) {
+  return {
+    quote: localePath(locale, "/contact-us"),
+    bulkOrder: buildTelephoneHref(phone) ?? localePath(locale, "/contact-us?type=bulk"),
+  };
 }

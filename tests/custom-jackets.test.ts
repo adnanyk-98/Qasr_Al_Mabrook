@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import arMessages from "@/i18n/messages/ar.json";
+import enMessages from "@/i18n/messages/en.json";
+import { siteConfig } from "@/config/site";
+import { getCustomJacketActionHrefs } from "@/lib/homepage-contact";
+import { buildTelephoneHref } from "@/lib/phone-display";
 import {
   addCustomJacketItem,
   CUSTOM_JACKET_SECTION_TYPE,
@@ -66,6 +71,25 @@ test("custom jacket copy resolves in English and Arabic", () => {
     "سترات سلامة بهوية مخصصة للشركة",
   );
   assert.match(getLocalizedCustomJacketItem(item, "ar").description, /التطريز/u);
+});
+
+test("custom jacket action labels and destinations are localized", () => {
+  assert.equal(enMessages.home.customJackets.cta, "Request a custom jacket quote");
+  assert.equal(enMessages.home.customJackets.bulkCta, "Call us about bulk orders");
+  assert.equal(arMessages.home.customJackets.cta, "اطلب عرض سعر لسترات مخصصة");
+  assert.equal(
+    arMessages.home.customJackets.bulkCta,
+    "اتصل بنا لطلبات الكميات الكبيرة",
+  );
+
+  assert.deepEqual(getCustomJacketActionHrefs("en", siteConfig.contact.phone), {
+    quote: "/en/contact-us",
+    bulkOrder: buildTelephoneHref(siteConfig.contact.phone),
+  });
+  assert.deepEqual(getCustomJacketActionHrefs("ar", ""), {
+    quote: "/ar/contact-us",
+    bulkOrder: "/ar/contact-us?type=bulk",
+  });
 });
 
 test("custom jacket item helpers add, update, and delete items", () => {

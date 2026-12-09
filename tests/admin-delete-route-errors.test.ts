@@ -50,6 +50,7 @@ routeRequire.cache[authModulePath] = authModule;
 const repositoryExports: Record<string, (...args: unknown[]) => Promise<unknown>> = {
   getCategoryById: async () => ({ slug: "category" }),
   getProductById: async () => ({ slug: "product" }),
+  getHomepageSectionById: async () => ({ sectionType: "HERO" }),
   deleteCategoryById: async () => {
     if (failureFor === "category") throw new Error("database category secret");
     return true;

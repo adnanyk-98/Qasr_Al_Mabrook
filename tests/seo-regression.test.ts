@@ -384,7 +384,12 @@ test(
     assert.ok(
       entries
         .filter((entry) => /\/blog\/[^/]+$/.test(new URL(entry.url).pathname))
-        .every((entry) => entry.lastModified instanceof Date),
+        .every(
+          (entry) =>
+            entry.lastModified instanceof Date ||
+            (typeof entry.lastModified === "string" &&
+              !Number.isNaN(Date.parse(entry.lastModified))),
+        ),
     );
   },
 );

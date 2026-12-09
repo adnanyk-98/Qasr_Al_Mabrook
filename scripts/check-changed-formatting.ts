@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { resolve } from "node:path";
+import { extname, resolve } from "node:path";
+import { getFileInfo } from "prettier";
 
 function git(args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -22,55 +23,87 @@ function changedFiles(base: string, head: string): string[] {
   ];
 }
 
-const base = process.env.FORMAT_BASE_SHA;
-const head = process.env.FORMAT_HEAD_SHA ?? "HEAD";
+const imageAssetExtensions = new Set([
+  ".avif",
+  ".bmp",
+  ".gif",
+  ".ico",
+  ".jpeg",
+  ".jpg",
+  ".png",
+  ".svg",
+  ".tif",
+  ".tiff",
+  ".webp",
+]);
 
-if (!head) {
-  console.error("FORMAT_HEAD_SHA must be provided.");
-  process.exit(1);
-}
+async function checkFormatting(files: string[]): Promise<number> {
+  const filesToFormat: string[] = [];
 
-let resolvedBase = base;
-if (!resolvedBase || /^0+$/u.test(resolvedBase)) {
-  try {
-    resolvedBase = git(["rev-parse", "--verify", "HEAD^"]);
-  } catch {
-    const files = git(["show", "--pretty=format:", "--name-only", "HEAD"])
-      .split(/\r?\n/u)
-      .filter(Boolean);
-    if (files.length === 0) {
-      console.log("No changed files to format-check.");
-      process.exit(0);
+  for (const file of files) {
+    const fileInfo = await getFileInfo(file, { ignorePath: ".prettierignore" });
+    if (fileInfo.ignored) continue;
+
+    if (
+      fileInfo.inferredParser === null ||
+      imageAssetExtensions.has(extname(file).toLowerCase())
+    ) {
+      console.log(`Skipping unsupported or image asset: ${file}`);
+      continue;
     }
 
-    const result = spawnSync(
-      process.execPath,
-      [resolve("node_modules", "prettier", "bin", "prettier.cjs"), "--check", ...files],
-      { stdio: "inherit" },
-    );
-    if (result.error) {
-      console.error("Unable to run Prettier:", result.error.message);
-      process.exit(1);
-    }
-    process.exit(result.status ?? 1);
+    filesToFormat.push(file);
   }
+
+  if (filesToFormat.length === 0) {
+    console.log("No changed files to format-check.");
+    return 0;
+  }
+
+  const prettierCli = resolve("node_modules", "prettier", "bin", "prettier.cjs");
+  const result = spawnSync(
+    process.execPath,
+    [prettierCli, "--check", ...filesToFormat],
+    {
+      stdio: "inherit",
+    },
+  );
+
+  if (result.error) {
+    console.error("Unable to run Prettier:", result.error.message);
+    return 1;
+  }
+
+  return result.status ?? 1;
 }
 
-const files = changedFiles(resolvedBase, head);
+async function main(): Promise<void> {
+  const base = process.env.FORMAT_BASE_SHA;
+  const head = process.env.FORMAT_HEAD_SHA ?? "HEAD";
 
-if (files.length === 0) {
-  console.log("No changed files to format-check.");
-  process.exit(0);
+  if (!head) {
+    console.error("FORMAT_HEAD_SHA must be provided.");
+    process.exitCode = 1;
+    return;
+  }
+
+  let resolvedBase = base;
+  if (!resolvedBase || /^0+$/u.test(resolvedBase)) {
+    try {
+      resolvedBase = git(["rev-parse", "--verify", "HEAD^"]);
+    } catch {
+      const files = git(["show", "--pretty=format:", "--name-only", "HEAD"])
+        .split(/\r?\n/u)
+        .filter(Boolean);
+      process.exitCode = await checkFormatting(files);
+      return;
+    }
+  }
+
+  process.exitCode = await checkFormatting(changedFiles(resolvedBase, head));
 }
 
-const prettierCli = resolve("node_modules", "prettier", "bin", "prettier.cjs");
-const result = spawnSync(process.execPath, [prettierCli, "--check", ...files], {
-  stdio: "inherit",
+main().catch((error: unknown) => {
+  console.error("Unable to check changed-file formatting:", error);
+  process.exitCode = 1;
 });
-
-if (result.error) {
-  console.error("Unable to run Prettier:", result.error.message);
-  process.exit(1);
-}
-
-process.exit(result.status ?? 1);

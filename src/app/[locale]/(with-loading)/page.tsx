@@ -32,7 +32,8 @@ import { buildTelephoneHref } from "@/lib/phone-display";
 import { buildWhatsAppUrl } from "@/lib/homepage-contact";
 import { HomepageContactDialog } from "@/components/public/homepage-contact-dialog";
 import { getHomepageCatalogueLinks } from "@/lib/catalogue-landing-content";
-import { getHomepageHeroSections } from "@/lib/custom-jackets";
+import { getCustomJacketSection, getHomepageHeroSections } from "@/lib/custom-jackets";
+import { getCustomJacketsPosterSettings } from "@/lib/custom-jackets-poster";
 
 import enMessages from "@/i18n/messages/en.json";
 import arMessages from "@/i18n/messages/ar.json";
@@ -157,6 +158,9 @@ export default async function LocaleHomePage({
     listPublishedHomepageDeals(currentLocale),
   ]);
   const heroSections = getHomepageHeroSections(sections);
+  const customJacketsPoster = getCustomJacketsPosterSettings(
+    getCustomJacketSection(sections)?.configurationJson,
+  );
   const heroBanners = heroSections.map((section) => ({
     desktopImageUrl:
       readLocalizedConfigString(
@@ -236,7 +240,10 @@ export default async function LocaleHomePage({
         )}
       </Section>
 
-      <CustomDesignJacketsSection locale={currentLocale} />
+      <CustomDesignJacketsSection
+        locale={currentLocale}
+        settings={customJacketsPoster}
+      />
 
       <section className="bg-[var(--brand-surface)] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div className="mx-auto w-full max-w-6xl">

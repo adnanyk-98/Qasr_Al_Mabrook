@@ -1,6 +1,7 @@
 import type { Locale } from "@/lib/locales";
 
 export const CUSTOM_JACKET_SECTION_TYPE = "CUSTOM_DESIGN_JACKET";
+// Deprecated card-item helpers are retained so existing configuration can be recovered.
 export const MAX_CUSTOM_JACKET_ITEMS = 12;
 export const MAX_CUSTOM_JACKET_IMAGE_SIZE_BYTES = 8 * 1024 * 1024;
 export const CUSTOM_JACKET_IMAGE_PREFIX = "homepage/custom-jackets/";

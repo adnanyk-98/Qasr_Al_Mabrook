@@ -1,5 +1,7 @@
 "use client";
 
+// Deprecated: the homepage now uses the Custom Jackets Poster editor.
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 

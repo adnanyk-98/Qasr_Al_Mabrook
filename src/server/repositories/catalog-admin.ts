@@ -1032,6 +1032,7 @@ export async function updateHomepageSection(input: {
       status: input.status,
       sortOrder: input.sortOrder,
       configurationJson: input.configurationJson,
+      updatedAt: new Date(),
     })
     .where(eq(homepageSections.id, input.id))
     .returning();

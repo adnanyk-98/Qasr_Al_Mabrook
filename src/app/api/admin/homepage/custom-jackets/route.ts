@@ -1,11 +1,9 @@
-import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 
 import { serverEnv } from "@/config/env";
 import { generateR2PublicUrl } from "@/lib/catalogue-import";
 import {
   addCustomJacketItem,
-  CUSTOM_JACKET_IMAGE_PREFIX,
   CUSTOM_JACKET_SECTION_TYPE,
   deleteCustomJacketItem,
   getCustomJacketItems,
@@ -21,6 +19,8 @@ import {
   updateHomepageSection,
 } from "@/server/repositories/catalog-admin";
 import { getCurrentAdmin } from "@/server/services/admin-auth";
+
+// Deprecated: custom jacket card items are retained for recovery, not rendered in the admin UI.
 
 function jsonError(error: string, status: number) {
   return NextResponse.json({ success: false, error }, { status });
@@ -57,10 +57,16 @@ function hasValidImageReference(item: CustomJacketItem): boolean {
 async function saveItems(items: CustomJacketItem[]) {
   const existing = await getHomepageSectionByType(CUSTOM_JACKET_SECTION_TYPE);
   if (existing) {
+    const configurationJson =
+      typeof existing.configurationJson === "object" &&
+      existing.configurationJson !== null &&
+      !Array.isArray(existing.configurationJson)
+        ? (existing.configurationJson as Record<string, unknown>)
+        : {};
     const updated = await updateHomepageSection({
       id: existing.id,
       status: "PUBLISHED",
-      configurationJson: { items },
+      configurationJson: { ...configurationJson, items },
     });
     if (!updated) throw new Error("Custom jacket section could not be updated.");
     return;
@@ -74,64 +80,9 @@ async function saveItems(items: CustomJacketItem[]) {
   });
 }
 
-function getRemovedObjectKeys(
-  previousItems: readonly CustomJacketItem[],
-  nextItems: readonly CustomJacketItem[],
-): string[] {
-  const retainedKeys = new Set(
-    nextItems.flatMap((item) => (item.imageObjectKey ? [item.imageObjectKey] : [])),
-  );
-  return [
-    ...new Set(
-      previousItems.flatMap((item) =>
-        item.imageObjectKey && !retainedKeys.has(item.imageObjectKey)
-          ? [item.imageObjectKey]
-          : [],
-      ),
-    ),
-  ].filter(
-    (key) => key.startsWith(CUSTOM_JACKET_IMAGE_PREFIX) && isCustomJacketObjectKey(key),
-  );
-}
-
-async function cleanRemovedObjects(objectKeys: readonly string[]) {
-  if (objectKeys.length === 0) return;
-  const {
-    R2_ACCOUNT_ID: accountId,
-    R2_BUCKET_NAME: bucket,
-    R2_ACCESS_KEY_ID: accessKeyId,
-    R2_SECRET_ACCESS_KEY: secretAccessKey,
-  } = serverEnv;
-  if (!accountId || !bucket || !accessKeyId || !secretAccessKey) {
-    console.error(
-      "Custom jacket photos could not be cleaned up because image storage is not configured.",
-    );
-    return;
-  }
-
-  const client = new S3Client({
-    region: "auto",
-    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-    credentials: { accessKeyId, secretAccessKey },
-  });
-  await Promise.all(
-    objectKeys.map(async (Key) => {
-      try {
-        await client.send(new DeleteObjectCommand({ Bucket: bucket, Key }));
-      } catch (error) {
-        console.error("Failed to remove replaced custom jacket image", error);
-      }
-    }),
-  );
-}
-
-async function persistAndInvalidate(
-  previousItems: readonly CustomJacketItem[],
-  nextItems: CustomJacketItem[],
-) {
+async function persistAndInvalidate(nextItems: CustomJacketItem[]) {
   await saveItems(nextItems);
   await invalidateHomepagePublicCache();
-  await cleanRemovedObjects(getRemovedObjectKeys(previousItems, nextItems));
 }
 
 export async function POST(request: Request) {
@@ -168,7 +119,7 @@ export async function POST(request: Request) {
       );
     }
 
-    await persistAndInvalidate(currentItems, nextItems);
+    await persistAndInvalidate(nextItems);
     return NextResponse.json({ success: true, items: nextItems });
   } catch (error) {
     console.error("Failed to add custom jacket item", error);
@@ -197,9 +148,7 @@ export async function PUT(request: Request) {
       );
     }
 
-    const existing = await getHomepageSectionByType(CUSTOM_JACKET_SECTION_TYPE);
-    const currentItems = getCustomJacketItems(existing?.configurationJson);
-    await persistAndInvalidate(currentItems, validation.items);
+    await persistAndInvalidate(validation.items);
     return NextResponse.json({ success: true, items: validation.items });
   } catch (error) {
     console.error("Failed to update custom jacket items", error);
@@ -230,7 +179,7 @@ export async function DELETE(request: Request) {
       return jsonError("Jacket item not found.", 404);
     }
     const nextItems = deleteCustomJacketItem(currentItems, itemId);
-    await persistAndInvalidate(currentItems, nextItems);
+    await persistAndInvalidate(nextItems);
     return NextResponse.json({ success: true, items: nextItems });
   } catch (error) {
     console.error("Failed to delete custom jacket item", error);

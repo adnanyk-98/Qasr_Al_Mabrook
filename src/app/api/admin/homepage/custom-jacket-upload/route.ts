@@ -16,6 +16,8 @@ import {
 } from "@/lib/custom-jackets";
 import { getCurrentAdmin } from "@/server/services/admin-auth";
 
+// Deprecated: card-item uploads remain available for recovery but are no longer used by the admin UI.
+
 export async function POST(request: Request) {
   try {
     const admin = await getCurrentAdmin();

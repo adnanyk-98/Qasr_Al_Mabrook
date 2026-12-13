@@ -11,7 +11,7 @@ import {
 } from "@/server/repositories/public-catalog";
 import { localePath, locales, type Locale } from "@/lib/locales";
 import { getTranslations } from "next-intl/server";
-import { createPublicPageMetadata } from "@/lib/seo";
+import { createNoindexPageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -27,14 +27,12 @@ export async function generateMetadata({
   ]);
   const currentLocale = locale as Locale;
 
-  const metadata = createPublicPageMetadata({
+  return createNoindexPageMetadata({
     locale: currentLocale,
     path: "/request-quote",
     title: metadataT("requestQuoteTitle"),
     description: enquiryT("requestDescription"),
   });
-  metadata.robots = "noindex, follow";
-  return metadata;
 }
 
 export default async function RequestQuotePage({

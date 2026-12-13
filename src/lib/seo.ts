@@ -379,6 +379,23 @@ export function createPublicPageMetadata(options: CreateMetadataOptions): Metada
   return metadata;
 }
 
+export function createNoindexPageMetadata(options: CreateMetadataOptions): Metadata {
+  return {
+    ...createPublicPageMetadata(options),
+    robots: "noindex, follow",
+    alternates: {},
+  };
+}
+
+export function applyProductIndexingMetadata(
+  metadata: Metadata,
+  hasExactLocaleTranslation: boolean,
+  hasLocalizedLandingContent: boolean,
+): Metadata {
+  if (hasExactLocaleTranslation || hasLocalizedLandingContent) return metadata;
+  return { ...metadata, robots: "noindex, follow" };
+}
+
 /**
  * Create metadata for a product page
  * Includes Product structured data support

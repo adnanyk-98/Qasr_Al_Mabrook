@@ -26,6 +26,7 @@ import {
   createProductStructuredData,
   buildCanonical,
   resolveProductSeoMetadata,
+  applyProductIndexingMetadata,
 } from "@/lib/seo";
 import { AnalyticsTracker } from "@/components/analytics/analytics-tracker";
 import { getProductLandingContent } from "@/lib/catalogue-landing-content";
@@ -74,8 +75,11 @@ export async function generateMetadata({
     ),
   });
 
-  if (!product.hasExactLocaleTranslation) metadata.robots = "noindex, follow";
-  return metadata;
+  return applyProductIndexingMetadata(
+    metadata,
+    product.hasExactLocaleTranslation,
+    Boolean(landingContent),
+  );
 }
 
 export default async function ProductDetailPage({

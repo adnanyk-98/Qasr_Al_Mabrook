@@ -22,6 +22,7 @@ import {
   createBlogPostingStructuredData,
   createProductMetadata,
   createPublicPageMetadata,
+  applyProductIndexingMetadata,
 } from "@/lib/seo";
 
 test("Vaultex category and product landing content are localized", () => {
@@ -218,6 +219,32 @@ test("Vaultex product metadata keeps localized canonical and alternate URLs", ()
       "https://www.qasralmabrook.com/ar/products/vaultex-safety-shoes",
     );
   }
+});
+
+test("curated Arabic Vaultex metadata remains indexable without an exact database translation", () => {
+  const product = getProductLandingContent("ar", "vaultex-safety-shoes");
+  assert.ok(product);
+  const metadata = createProductMetadata({
+    locale: "ar",
+    path: "/products/vaultex-safety-shoes",
+    productName: product.heading,
+    seoTitle: product.seoTitle,
+    seoDescription: product.seoDescription,
+  });
+
+  const curatedArabicMetadata = applyProductIndexingMetadata(metadata, false, true);
+  assert.equal(curatedArabicMetadata.robots, undefined);
+  assert.equal(
+    curatedArabicMetadata.alternates?.canonical,
+    "https://www.qasralmabrook.com/ar/products/vaultex-safety-shoes",
+  );
+
+  const untranslatedProductMetadata = applyProductIndexingMetadata(
+    metadata,
+    false,
+    false,
+  );
+  assert.equal(untranslatedProductMetadata.robots, "noindex, follow");
 });
 
 test("bilingual safety article metadata and internal links are complete", () => {

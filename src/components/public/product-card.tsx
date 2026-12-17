@@ -21,9 +21,18 @@ export type PublicProductCardProps = {
   categoryName?: string | null;
   showCategory?: boolean;
   compact?: boolean;
+  headingLevel?: "h2" | "h3";
 };
 
-export async function ProductCard({ locale, product, imageUrl, categoryName, showCategory = false, compact = false }: PublicProductCardProps) {
+export async function ProductCard({
+  locale,
+  product,
+  imageUrl,
+  categoryName,
+  showCategory = false,
+  compact = false,
+  headingLevel = "h2",
+}: PublicProductCardProps) {
   const t = await getTranslations({ locale, namespace: "common" });
 
   if (compact) {
@@ -39,6 +48,7 @@ export async function ProductCard({ locale, product, imageUrl, categoryName, sho
 
   const href = `/${locale}/products/${product.slug}`;
   const resolvedImageUrl = imageUrl ?? product.primaryImageUrl ?? null;
+  const Heading = headingLevel;
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--brand-border)] bg-white shadow-[var(--shadow-sm)]">
@@ -57,7 +67,9 @@ export async function ProductCard({ locale, product, imageUrl, categoryName, sho
         ) : null}
 
         <div className="space-y-2">
-          <h3 className="text-xl font-semibold text-[var(--foreground)]">{product.name}</h3>
+          <Heading className="text-xl font-semibold text-[var(--foreground)]">
+            {product.name}
+          </Heading>
           {product.shortDescription ? (
             <p className="text-sm leading-6 text-[var(--text-muted)]">{product.shortDescription}</p>
           ) : null}

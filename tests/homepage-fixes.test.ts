@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 
 import {
@@ -35,6 +37,24 @@ test("resolves RTL and LTR direction from the active locale", () => {
 test("places the homepage primary heading before section headings with or without a hero", () => {
   assert.equal(resolveHomepageHighlightsHeadingLevel(true), "h1");
   assert.equal(resolveHomepageHighlightsHeadingLevel(false), "h2");
+});
+
+test("product listing card names use section-level headings", () => {
+  const productCard = readFileSync(
+    join(process.cwd(), "src/components/public/product-card.tsx"),
+    "utf8",
+  );
+  const productPage = readFileSync(
+    join(process.cwd(), "src/app/[locale]/(with-loading)/products/[slug]/page.tsx"),
+    "utf8",
+  );
+  assert.match(productCard, /headingLevel = "h2"/u);
+  assert.match(productCard, /const Heading = headingLevel/u);
+  assert.match(
+    productCard,
+    /<Heading\b[^>]*>\s*\{product\.name\}\s*<\/Heading>/u,
+  );
+  assert.match(productPage, /headingLevel="h3"/u);
 });
 
 test("duplicates category sequences to keep the marquee seamless", () => {

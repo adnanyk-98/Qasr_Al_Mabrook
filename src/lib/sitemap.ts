@@ -1,7 +1,10 @@
 import type { MetadataRoute } from "next";
 
 import type { BlogArticle } from "@/lib/blog";
-import { getCategoryLandingContent } from "@/lib/catalogue-landing-content";
+import {
+  getCategoryLandingContent,
+  getProductLandingContent,
+} from "@/lib/catalogue-landing-content";
 import { locales, localePath, type Locale } from "@/lib/locales";
 
 const staticSitemapLastModified: Record<string, string> = {
@@ -40,6 +43,19 @@ export function getCategorySitemapLocales(
   const availableLocales = new Set(translatedLocales);
   for (const locale of locales) {
     if (getCategoryLandingContent(locale, slug)) {
+      availableLocales.add(locale);
+    }
+  }
+  return locales.filter((locale) => availableLocales.has(locale));
+}
+
+export function getProductSitemapLocales(
+  slug: string,
+  translatedLocales: readonly Locale[],
+): Locale[] {
+  const availableLocales = new Set(translatedLocales);
+  for (const locale of locales) {
+    if (getProductLandingContent(locale, slug)) {
       availableLocales.add(locale);
     }
   }

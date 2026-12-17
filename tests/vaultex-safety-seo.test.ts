@@ -11,18 +11,23 @@ import {
   getCategoryLandingFallback,
   getCategoryLandingContent,
   getProductLandingContent,
+  getHomepageCatalogueLinks,
 } from "@/lib/catalogue-landing-content";
 import {
   buildLocalizedSitemapEntries,
   getBlogArticleLastModified,
   getCategorySitemapLocales,
+  getProductSitemapLocales,
   getStaticSitemapLastModified,
 } from "@/lib/sitemap";
 import {
   createBlogPostingStructuredData,
+  createBreadcrumbStructuredData,
   createProductMetadata,
+  createProductStructuredData,
   createPublicPageMetadata,
   applyProductIndexingMetadata,
+  getBaseUrl,
 } from "@/lib/seo";
 
 test("Vaultex category and product landing content are localized", () => {
@@ -41,12 +46,12 @@ test("Vaultex category and product landing content are localized", () => {
 test("Vaultex product metadata uses the suggested title and description", () => {
   const product = getProductLandingContent("en", "vaultex-safety-shoes");
   assert.equal(product?.heading, "VAULTEX SAFETY SHOES");
-  assert.equal(product?.seoTitle, "VAULTEX Safety Shoes | Qasr Al Mabrook");
+  assert.equal(product?.seoTitle, "VAULTEX Safety Shoes for Work | Qasr Al Mabrook");
   assert.match(
     product?.seoDescription ?? "",
-    /listed in the Qasr Al Mabrook catalogue/,
+    /workplace and industrial procurement in the UAE/u,
   );
-  assert.equal(product?.imageAlt, "VAULTEX safety shoes");
+  assert.equal(product?.imageAlt, "VAULTEX safety shoes for work");
   assert.doesNotMatch(
     product?.description ?? "",
     /steel toe|anti-slip|puncture|electrical hazard|EN \d|brown|packaging/i,
@@ -137,6 +142,29 @@ test("curated category sitemap entries include localized URLs and alternates", (
   assert.deepEqual(getCategorySitemapLocales("untranslated-category", []), []);
 });
 
+test("curated DPL and Vaultex product locales are included in sitemap alternates", () => {
+  for (const slug of ["dpl-gloves", "vaultex-safety-shoes"] as const) {
+    const availableLocales = getProductSitemapLocales(slug, []);
+    assert.deepEqual(availableLocales, ["en", "ar"]);
+
+    const entries = buildLocalizedSitemapEntries(
+      getBaseUrl(),
+      `/products/${slug}`,
+      availableLocales,
+    );
+    assert.deepEqual(
+      entries.map((entry) => entry.url),
+      [`${getBaseUrl()}/en/products/${slug}`, `${getBaseUrl()}/ar/products/${slug}`],
+    );
+    assert.deepEqual(entries[0].alternates?.languages, {
+      en: `${getBaseUrl()}/en/products/${slug}`,
+      ar: `${getBaseUrl()}/ar/products/${slug}`,
+      "x-default": `${getBaseUrl()}/en/products/${slug}`,
+    });
+  }
+  assert.deepEqual(getProductSitemapLocales("untranslated-product", []), []);
+});
+
 test("localized sitemap entries retain locale-specific modification dates", () => {
   const entries = buildLocalizedSitemapEntries(
     "https://www.qasralmabrook.com",
@@ -193,54 +221,183 @@ test("static sitemap fallbacks have stable, valid, varied timestamps", () => {
   assert.equal(getStaticSitemapLastModified("/unknown"), undefined);
 });
 
-test("Vaultex product metadata keeps localized canonical and alternate URLs", () => {
-  for (const locale of ["en", "ar"] as const) {
-    const product = getProductLandingContent(locale, "vaultex-safety-shoes");
-    assert.ok(product);
-    const metadata = createProductMetadata({
-      locale,
-      path: "/products/vaultex-safety-shoes",
-      productName: product.heading,
-      seoTitle: product.seoTitle,
-      seoDescription: product.seoDescription,
-      productImageAlt: product.imageAlt,
-      hasAlternate: true,
-    });
-    assert.equal(
-      metadata.alternates?.canonical,
-      `https://www.qasralmabrook.com/${locale}/products/vaultex-safety-shoes`,
-    );
-    assert.equal(
-      metadata.alternates?.languages?.en,
-      "https://www.qasralmabrook.com/en/products/vaultex-safety-shoes",
-    );
-    assert.equal(
-      metadata.alternates?.languages?.ar,
-      "https://www.qasralmabrook.com/ar/products/vaultex-safety-shoes",
-    );
+test("DPL gloves and Vaultex shoes have indexable bilingual metadata and matching product schema", () => {
+  const products = [
+    { slug: "dpl-gloves", brand: "DPL" },
+    { slug: "vaultex-safety-shoes", brand: "VAULTEX" },
+  ] as const;
+
+  for (const { slug, brand } of products) {
+    for (const locale of ["en", "ar"] as const) {
+      const content = getProductLandingContent(locale, slug);
+      assert.ok(content, `${slug} should have curated ${locale} content`);
+      assert.ok(content.brandName);
+      assert.ok(content.intro && content.intro.length > 0);
+      assert.ok(content.sections?.length);
+      assert.ok(content.sections?.every((section) => section.items.length > 0));
+
+      const path = `/products/${slug}`;
+      const canonical = `${getBaseUrl()}/${locale}${path}`;
+      const image = `https://media.qasralmabrook.com/${slug}.webp`;
+      const metadata = applyProductIndexingMetadata(
+        createProductMetadata({
+          locale,
+          path,
+          productName: content.heading,
+          seoTitle: content.seoTitle,
+          seoDescription: content.seoDescription,
+          productImage: image,
+          productImageAlt: content.imageAlt,
+          hasAlternate: true,
+        }),
+        false,
+        true,
+      );
+      const title = String(metadata.title);
+      const description = metadata.description ?? "";
+
+      assert.equal(metadata.robots, undefined);
+      assert.ok(title.length <= 60, `${locale} ${slug} title is too long: ${title}`);
+      assert.ok(
+        description.length >= 120 && description.length <= 155,
+        `${locale} ${slug} description length ${description.length}: ${description}`,
+      );
+      assert.equal(metadata.alternates?.canonical, canonical);
+      assert.deepEqual(metadata.alternates?.languages, {
+        [locale]: canonical,
+        [locale === "en" ? "ar" : "en"]:
+          `${getBaseUrl()}/${locale === "en" ? "ar" : "en"}${path}`,
+        "x-default": `${getBaseUrl()}/en${path}`,
+      });
+      assert.equal(metadata.openGraph?.title, metadata.title);
+      assert.equal(metadata.openGraph?.description, description);
+      assert.equal(metadata.openGraph?.url, canonical);
+      assert.deepEqual(metadata.openGraph?.images, [
+        { url: image, alt: content.imageAlt },
+      ]);
+
+      const productSchema = JSON.parse(
+        createProductStructuredData({
+          id: slug,
+          name: content.heading,
+          description: content.description,
+          image,
+          brand,
+          url: canonical,
+        }),
+      );
+      assert.equal(productSchema["@type"], "Product");
+      assert.equal(productSchema.name, content.heading);
+      assert.equal(productSchema.description, content.description);
+      assert.equal(productSchema.image, image);
+      assert.deepEqual(productSchema.brand, { "@type": "Brand", name: brand });
+      assert.equal(productSchema.url, canonical);
+
+      const breadcrumbSchema = JSON.parse(
+        createBreadcrumbStructuredData(locale, [{ name: content.heading, path }]),
+      );
+      assert.equal(breadcrumbSchema.itemListElement.at(-1)?.name, content.heading);
+      assert.equal(breadcrumbSchema.itemListElement.at(-1)?.item, canonical);
+    }
   }
+
+  const productPage = readFileSync(
+    join(process.cwd(), "src/app/[locale]/(with-loading)/products/[slug]/page.tsx"),
+    "utf8",
+  );
+  assert.equal([...productPage.matchAll(/<h1\b/gu)].length, 1);
+  assert.match(productPage, /<h2\b/u);
+  assert.match(productPage, /<h3\b/u);
+  assert.match(
+    productPage,
+    /alternateProduct\?\.hasExactLocaleTranslation \|\| alternateLandingContent/u,
+  );
+  assert.match(productPage, /landingContent\?\.intro \?\? product\.shortDescription/u);
+  assert.match(productPage, /landingContent\.sections\.map/u);
+  assert.match(productPage, /name: landingContent\?\.heading \?\? product\.name/u);
+  assert.match(productPage, /brand: productBrandName/u);
+  assert.match(productPage, /landingContent\?\.heading \?\? product\.name/u);
 });
 
-test("curated Arabic Vaultex metadata remains indexable without an exact database translation", () => {
-  const product = getProductLandingContent("ar", "vaultex-safety-shoes");
-  assert.ok(product);
-  const metadata = createProductMetadata({
-    locale: "ar",
-    path: "/products/vaultex-safety-shoes",
-    productName: product.heading,
-    seoTitle: product.seoTitle,
-    seoDescription: product.seoDescription,
-  });
+test("homepage and category links point to both products with bilingual intent-rich anchors", () => {
+  const expected = {
+    en: [
+      {
+        slug: "dpl-gloves",
+        anchor: "DPL Grandeur 70 Industrial Rubber Gloves",
+      },
+      {
+        slug: "vaultex-safety-shoes",
+        anchor: "VAULTEX Safety Shoes for Work",
+      },
+    ],
+    ar: [
+      {
+        slug: "dpl-gloves",
+        anchor: "قفازات DPL Grandeur 70 المطاطية الصناعية",
+      },
+      {
+        slug: "vaultex-safety-shoes",
+        anchor: "أحذية سلامة VAULTEX للعمل",
+      },
+    ],
+  } as const;
 
-  const curatedArabicMetadata = applyProductIndexingMetadata(metadata, false, true);
-  assert.equal(curatedArabicMetadata.robots, undefined);
-  assert.equal(
-    curatedArabicMetadata.alternates?.canonical,
-    "https://www.qasralmabrook.com/ar/products/vaultex-safety-shoes",
+  for (const locale of ["en", "ar"] as const) {
+    const homepageLinks = getHomepageCatalogueLinks(locale);
+    for (const { slug, anchor } of expected[locale]) {
+      const href = `/products/${slug}`;
+      assert.ok(
+        homepageLinks.some((link) => link.href === href && link.label === anchor),
+        `${locale} homepage should link to ${slug} with contextual anchor text`,
+      );
+      const categorySlug = slug === "dpl-gloves" ? "gloves" : "safety-shoes";
+      const category = getCategoryLandingContent(locale, categorySlug);
+      assert.ok(category?.seoDescription.length);
+      assert.ok(
+        category?.links.some((link) => link.href === href && link.label === anchor),
+        `${locale} ${categorySlug} category should link to ${slug}`,
+      );
+    }
+  }
+
+  const vaultexEnglishCategory = getCategoryLandingContent("en", "safety-shoes");
+  const vaultexArabicCategory = getCategoryLandingContent("ar", "safety-shoes");
+  assert.match(
+    vaultexEnglishCategory?.seoDescription ?? "",
+    /workplace and industrial procurement in the UAE/u,
   );
+  assert.match(
+    vaultexArabicCategory?.seoDescription ?? "",
+    /المشتريات الصناعية في الإمارات/u,
+  );
+});
+
+test("curated Arabic products remain indexable without exact database translations", () => {
+  for (const slug of ["dpl-gloves", "vaultex-safety-shoes"] as const) {
+    const content = getProductLandingContent("ar", slug);
+    assert.ok(content);
+    const metadata = applyProductIndexingMetadata(
+      createProductMetadata({
+        locale: "ar",
+        path: `/products/${slug}`,
+        productName: content.heading,
+        seoTitle: content.seoTitle,
+        seoDescription: content.seoDescription,
+      }),
+      false,
+      true,
+    );
+    assert.equal(metadata.robots, undefined);
+    assert.equal(metadata.alternates?.canonical, `${getBaseUrl()}/ar/products/${slug}`);
+  }
 
   const untranslatedProductMetadata = applyProductIndexingMetadata(
-    metadata,
+    createProductMetadata({
+      locale: "ar",
+      path: "/products/untranslated-product",
+      productName: "منتج غير مترجم",
+    }),
     false,
     false,
   );

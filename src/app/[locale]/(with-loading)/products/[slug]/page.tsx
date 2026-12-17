@@ -44,11 +44,10 @@ export async function generateMetadata({
 
   const currentLocale = locale as Locale;
   const landingContent = getProductLandingContent(currentLocale, slug);
+  const alternateLocale = currentLocale === "en" ? "ar" : "en";
+  const alternateLandingContent = getProductLandingContent(alternateLocale, slug);
   const seoContent = resolveProductSeoMetadata(product, landingContent);
-  const alternateProduct = await getProductBySlug(
-    currentLocale === "en" ? "ar" : "en",
-    slug,
-  );
+  const alternateProduct = await getProductBySlug(alternateLocale, slug);
 
   // Get product images to extract primary image for OG metadata
   const images = await listProductImagesForPublic(product.id);
@@ -71,7 +70,8 @@ export async function generateMetadata({
           : (primaryImage.altTextEn ?? primaryImage.altTextAr)
         : undefined),
     hasAlternate: Boolean(
-      product.hasExactLocaleTranslation && alternateProduct?.hasExactLocaleTranslation,
+      (product.hasExactLocaleTranslation || landingContent) &&
+      (alternateProduct?.hasExactLocaleTranslation || alternateLandingContent),
     ),
   });
 
@@ -133,6 +133,7 @@ export default async function ProductDetailPage({
   const selectedVariant =
     variants.find((variant) => variant.id === query.variant) ?? variants[0] ?? null;
   const defaultImage = images.find((image) => image.isPrimary) ?? images[0] ?? null;
+  const productBrandName = product.brandName ?? landingContent?.brandName;
   const attributeSelectionsByGroup = variantGroups.map((group) => ({
     ...group,
     options: variantValues
@@ -177,7 +178,7 @@ export default async function ProductDetailPage({
                   product.description,
                 image: defaultImage?.publicUrl,
                 sku: selectedVariant?.sku ?? product.defaultSku,
-                brand: product.brandName,
+                brand: productBrandName,
                 url: buildCanonical(currentLocale, `/products/${slug}`),
               }),
             }}
@@ -191,7 +192,10 @@ export default async function ProductDetailPage({
                   name: category.name,
                   path: `/categories/${category.slug}`,
                 })),
-                { name: product.name, path: `/products/${slug}` },
+                {
+                  name: landingContent?.heading ?? product.name,
+                  path: `/products/${slug}`,
+                },
               ]),
             }}
           />
@@ -224,7 +228,7 @@ export default async function ProductDetailPage({
               className="min-w-0 max-w-full truncate text-[var(--foreground)]"
               aria-current="page"
             >
-              {product.name}
+              {landingContent?.heading ?? product.name}
             </span>
           </div>
 
@@ -252,9 +256,9 @@ export default async function ProductDetailPage({
               dir={currentLocale === "ar" ? "rtl" : "ltr"}
             >
               <div>
-                {product.brandName ? (
+                {productBrandName ? (
                   <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[var(--brand-primary)]">
-                    {product.brandName}
+                    {productBrandName}
                   </p>
                 ) : null}
                 <h1 className="mt-2 text-3xl font-semibold text-[var(--foreground)] sm:text-4xl">
@@ -262,9 +266,9 @@ export default async function ProductDetailPage({
                 </h1>
               </div>
 
-              {product.shortDescription ? (
+              {landingContent?.intro || product.shortDescription ? (
                 <p className="max-w-xl text-base leading-7 text-[var(--text-muted)]">
-                  {product.shortDescription}
+                  {landingContent?.intro ?? product.shortDescription}
                 </p>
               ) : null}
 
@@ -385,7 +389,25 @@ export default async function ProductDetailPage({
                     </h2>
                     <div className="prose mt-5 max-w-none text-sm leading-7 text-[var(--text-muted)]">
                       {landingContent ? (
-                        <p>{landingContent.description}</p>
+                        <>
+                          <p>{landingContent.description}</p>
+                          {landingContent.sections?.length ? (
+                            <div className="mt-6 space-y-5">
+                              {landingContent.sections.map((section) => (
+                                <section key={section.heading}>
+                                  <h3 className="text-base font-semibold text-[var(--foreground)]">
+                                    {section.heading}
+                                  </h3>
+                                  <ul className="mt-2 list-disc space-y-2 ps-5">
+                                    {section.items.map((item) => (
+                                      <li key={item}>{item}</li>
+                                    ))}
+                                  </ul>
+                                </section>
+                              ))}
+                            </div>
+                          ) : null}
+                        </>
                       ) : (
                         <div
                           dangerouslySetInnerHTML={{

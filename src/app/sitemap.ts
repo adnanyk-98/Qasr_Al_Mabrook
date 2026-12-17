@@ -18,6 +18,7 @@ import {
   getBlogArticleLastModified,
   getCategorySitemapLocales,
   getLatestSitemapDate,
+  getProductSitemapLocales,
   getStaticSitemapLastModified,
 } from "@/lib/sitemap";
 
@@ -108,7 +109,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...buildLocalizedSitemapEntries(
           baseUrl,
           `/products/${product.slug}`,
-          locales.filter((candidate) => availableLocales.has(candidate)),
+          getProductSitemapLocales(product.slug, [...availableLocales]),
           {
             lastModified: product.updatedAt,
             lastModifiedByLocale,

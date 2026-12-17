@@ -2,8 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { isNextImageOptimizableSource } from "@/lib/image-optimization";
 import { localePath, type Locale } from "@/lib/locales";
 import { filterAutocompleteResults, type AutocompleteResult } from "@/lib/public-search";
 
@@ -44,6 +46,7 @@ function getSearchIndex(locale: Locale) {
 }
 
 export function SearchForm({ locale, defaultValue = "", labels }: { locale: Locale; defaultValue?: string; labels: SearchLabels }) {
+  const router = useRouter();
   const [query, setQuery] = useState(defaultValue);
   const [results, setResults] = useState<AutocompleteResult[]>([]);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -129,7 +132,7 @@ export function SearchForm({ locale, defaultValue = "", labels }: { locale: Loca
       setActiveIndex((index) => (index <= 0 ? results.length - 1 : index - 1));
     } else if (event.key === "Enter" && activeIndex >= 0) {
       event.preventDefault();
-      window.location.assign(localePath(locale, `/products/${results[activeIndex].slug}`));
+      router.push(localePath(locale, `/products/${results[activeIndex].slug}`));
     }
   }
 
@@ -199,7 +202,7 @@ export function SearchForm({ locale, defaultValue = "", labels }: { locale: Loca
                       className={`flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-2.5 transition-colors ${index === activeIndex ? "bg-[var(--brand-surface-alt)]" : "hover:bg-[var(--brand-surface-alt)]"}`}
                     >
                       <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-[var(--brand-surface-alt)]">
-                        {result.imageUrl ? <Image src={result.imageUrl} alt={result.imageAlt ?? result.name} fill sizes="48px" unoptimized className="object-contain" /> : null}
+                        {result.imageUrl ? <Image src={result.imageUrl} alt={result.imageAlt ?? result.name} fill sizes="48px" unoptimized={!isNextImageOptimizableSource(result.imageUrl)} className="object-contain" /> : null}
                       </span>
                       <span className="min-w-0 flex-1 text-start">
                         <span className="block truncate text-sm font-semibold text-[var(--foreground)]">{highlightMatch(result.name, trimmedQuery)}</span>

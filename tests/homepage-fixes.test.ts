@@ -34,9 +34,23 @@ test("resolves RTL and LTR direction from the active locale", () => {
   assert.equal(resolvePageDirection("en"), "ltr");
 });
 
-test("places the homepage primary heading before section headings with or without a hero", () => {
+test("selects the homepage primary heading level based on hero presence", () => {
   assert.equal(resolveHomepageHighlightsHeadingLevel(true), "h1");
   assert.equal(resolveHomepageHighlightsHeadingLevel(false), "h2");
+});
+
+test("renders the homepage primary heading before the custom jackets section", () => {
+  const homepage = readFileSync(
+    join(process.cwd(), "src/app/[locale]/(with-loading)/page.tsx"),
+    "utf8",
+  );
+  const primaryHeadingIndex = homepage.indexOf(
+    "resolveHomepageHighlightsHeadingLevel(heroSections.length > 0)",
+  );
+  const jacketsSectionIndex = homepage.indexOf("<CustomDesignJacketsSection");
+  assert.notEqual(primaryHeadingIndex, -1);
+  assert.notEqual(jacketsSectionIndex, -1);
+  assert.ok(primaryHeadingIndex < jacketsSectionIndex);
 });
 
 test("product listing card names use section-level headings", () => {

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { isNextImageOptimizableSource } from "@/lib/image-optimization";
@@ -33,4 +35,15 @@ test("the Next.js image allowlist is restricted to the public media host", () =>
   assert.equal(mediaPattern.protocol, "https");
   assert.equal(mediaPattern.pathname, "/**");
   assert.equal(mediaPattern.search, "");
+});
+
+test("autocomplete thumbnails use Next optimization for approved image sources", () => {
+  const searchForm = readFileSync(
+    join(process.cwd(), "src/components/public/search-form.tsx"),
+    "utf8",
+  );
+  assert.match(
+    searchForm,
+    /unoptimized=\{!isNextImageOptimizableSource\(result\.imageUrl\)\}/u,
+  );
 });

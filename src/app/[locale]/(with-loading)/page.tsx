@@ -240,11 +240,6 @@ export default async function LocaleHomePage({
         )}
       </Section>
 
-      <CustomDesignJacketsSection
-        locale={currentLocale}
-        settings={customJacketsPoster}
-      />
-
       <section className="bg-[var(--brand-surface)] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div className="mx-auto w-full max-w-6xl">
           <div className="mb-6 text-center">
@@ -291,6 +286,11 @@ export default async function LocaleHomePage({
           </div>
         </div>
       </section>
+
+      <CustomDesignJacketsSection
+        locale={currentLocale}
+        settings={customJacketsPoster}
+      />
 
       <BrandsSection
         locale={currentLocale}
